@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0rc3
+
+- Added new image turns in `TransformersSession.ask` and `generate`,
+  including after a paged prefix handoff. Only new pixels are encoded.
+- Preserve earlier KV, account for pending generated tokens and carry
+  multimodal positions across image and text turns.
+- Added `--next-image` to the chat example and a three-image, five-turn
+  checkpoint check against a fresh dense replay.
+
 ## 0.2.0rc2
 
 - Adopted the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) for this

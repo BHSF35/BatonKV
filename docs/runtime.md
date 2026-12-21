@@ -84,17 +84,28 @@ logical lengths. The vision tower runs through the model. The adapter saves
 and restores each layer's configuration and the model's RoPE delta even if
 generation fails. A failed model call clears the affected session.
 
-Use `session.ask(processor, question, image=pil_image)` followed by
-`session.ask(processor, follow_up)`. To manage turn formatting yourself, pass
-the first processor batch to `session.generate(**batch)`, then only fresh
-token IDs including the intended role delimiters. The return value contains
-new IDs only. The last sampled ID is normally outside the KV cache until the
-next call. The session keeps it and submits it automatically. Do not resend
-history or the image. Call `reset()` before changing the image.
+Start with `session.ask(processor, question, image=first)`. Use
+`session.ask(processor, follow_up, image=second)` to add one more image,
+or omit `image` for a text-only question. Each new image goes through the
+vision encoder once. A fresh visual chunk attends to the retained history
+and its complete causal input. Each such chunk receives its own anchors.
+Cache usage grows with the retained slots for each image and all text.
+Call `reset()` to discard the dialogue and start again.
+
+For manual formatting, pass the first processor batch to
+`session.generate(**batch)`. Later batches must contain only the new turn,
+including role delimiters. For new images include their matching placeholder
+spans, `pixel_values`, `image_grid_thw` and any `mm_token_type_ids` returned
+by the processor. Do not resend earlier turns, answers or pixels. The method
+returns only new IDs. The session automatically submits the last sampled ID
+if it has not yet reached the cache. For a fully committed imported prefix
+it starts at the first fresh ID. Spatial positions use the model's own
+multimodal position calculation plus the previous logical length and RoPE
+delta. Appending video to an existing session is unsupported.
 
 The high-level adapter supports single-device Qwen3-VL Instruct in eval mode,
-one unpadded request per session, ordinary greedy decoding or sampling, and
-text-only follow-ups. SDK calls on the same model are serialized. Use the
+one unpadded dialogue per session and ordinary greedy decoding or sampling.
+SDK calls on the same model are serialized. Use the
 model exclusively during each call and one caller per session. External
 concurrent model calls, static caches, custom masks, beam search, speculative
 decoding, compilation and continuous batching are outside this interface.

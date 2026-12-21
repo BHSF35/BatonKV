@@ -24,9 +24,10 @@ python -m pip install '.[hf]'
 The first check runs on CPU without a checkpoint. For CUDA use
 `batonkv check --device cuda`. To load a local checkpoint, run
 `python examples/chat.py photo.jpg --model /path/to/Qwen3-VL-4B-Instruct`.
+Add `--next-image second.jpg` to include a new image in the second turn.
 Leaving out `--model` allows Transformers to download the named model.
 
-## Two turns on one image
+## Ask about two images in the same conversation
 
 ```python
 import torch
@@ -44,9 +45,15 @@ model = Qwen3VLForConditionalGeneration.from_pretrained(
 
 with Image.open("photo.jpg") as image, TransformersSession(model, policy) as chat:
     print(chat.ask(processor, "Describe the image.", image=image.convert("RGB")))
-    print(chat.ask(processor, "What is on the right?"))
+    with Image.open("second.jpg") as second:
+        print(chat.ask(processor, "What changed?", image=second.convert("RGB")))
+    print(chat.ask(processor, "What was on the right in the first image?"))
     print(chat.cache.stats())
 ```
+
+Pass only the new image on each turn. The session encodes it once and
+adds it to the existing compact cache. A text-only question reuses all prior
+images. Call `chat.reset()` to discard history and begin a separate dialogue.
 
 Use `storage="int8"` in the session constructor to store K and V as signed
 bytes with independent FP16 scales per token and head. Attention reads them in
@@ -58,7 +65,7 @@ some spare capacity for fewer reallocations during decoding.
 | API | Use case | Scope |
 | --- | --- | --- |
 | `BatonCache` | PyTorch SDPA with MHA or GQA | Post-RoPE tensors, batched shared layouts, streaming chunks |
-| `TransformersSession` | Hugging Face generation and text follow-ups | Qwen3-VL Instruct, one unpadded dialogue per session |
+| `TransformersSession` | Hugging Face generation with new images or text on later turns | Qwen3-VL Instruct, one unpadded dialogue per session |
 | `from_vllm` | Snapshot committed vLLM blocks | FlashAttention, FlashInfer and packed views |
 | `from_sglang` | Snapshot committed SGLang MHA slots | Token-major and paged head-major views |
 | `TransformersSession.from_prefix` | Resume an imported cache | Requires exact token IDs and original multimodal RoPE delta |

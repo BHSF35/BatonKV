@@ -140,6 +140,12 @@ the snapshot must be included in `uncached_ids` exactly once. If the
 producer cannot export the original position metadata, re-prefill from the
 image. The number of retained KV slots cannot recover that metadata.
 
+After handoff, a fresh image turn uses the same [per-turn inputs](runtime.md)
+as an ordinary session. Send only the new pixels and grids. Use `generate`
+to include any uncommitted token from the producer before the new turn.
+Once the session itself has generated an answer, it tracks pending tokens
+automatically.
+
 The round-trip tests prefill a small real Qwen3-VL architecture, lay out its
 rotated KV in paged tensors, import them, and compare continuation against
 a session using the same policy. They cover native and INT8 storage. They

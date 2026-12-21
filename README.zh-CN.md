@@ -2,7 +2,7 @@
 
 源码按 [MITNC-1.0](LICENSE) 许可提供，许可证标识为 `LicenseRef-MITNC-1.0`。
 
-BatonKV 用于多轮视觉问答。首轮预填充使用完整视觉信息。之后，选中的 KV 头保留全部视觉位置，其他头默认保留四个均匀分布的锚点。所有头都保留文本历史。后续追问复用压缩后的实体缓存。
+BatonKV 用于多轮视觉问答。每轮新图片都用完整视觉信息预填充，并读取此前保留的缓存。写入缓存时，选中的 KV 头保留全部视觉位置，其他头默认每个预填充块保留最多四个均匀分布的锚点。所有头都保留文本历史。后续追问复用压缩后的实体缓存。
 
 ## 快速运行
 
@@ -20,12 +20,13 @@ batonkv check --device cpu
 ```bash
 batonkv check --device cuda
 python examples/chat.py photo.jpg --model /path/to/Qwen3-VL-4B-Instruct \
-  --budget 25 --storage int8 --question '描述这张图。' --follow-up '右边有什么？'
+  --budget 25 --storage int8 --next-image second.jpg \
+  --question '描述这张图。' --follow-up '对比第一张图，哪些地方发生了变化？'
 ```
 
 ## 在已有模型中使用
 
-下面假设已经加载了匹配的 `model`、`processor` 和 PIL 图片 `image`。完整加载示例见 [chat.py](examples/chat.py)。
+下面假设已经加载了匹配的 `model`、`processor` 和两张 PIL 图片 `first`、`second`。完整加载示例见 [chat.py](examples/chat.py)。
 
 ```python
 from batonkv import Policy
@@ -33,12 +34,15 @@ from batonkv.adapters.transformers import TransformersSession
 
 policy = Policy.preset("4b", budget=25)
 with TransformersSession(model.eval(), policy, storage="native") as chat:
-    print(chat.ask(processor, "左边是什么？", image=image))
-    print(chat.ask(processor, "右边呢？"))
+    print(chat.ask(processor, "左边是什么？", image=first))
+    print(chat.ask(processor, "和第一张图相比，有什么变化？", image=second))
+    print(chat.ask(processor, "第一张图的右边有什么？"))
     print(chat.cache.stats())
 ```
 
-同一会话只在首轮传图片，后续只传新问题。更换图片请先调用 `chat.reset()`。退出上下文后会释放 SDK 持有的缓存。若已有处理器输出，可以调用 `chat.generate(**batch)`，后续只送入包含轮次分隔符的新文本 ID。返回值只包含本轮生成的 ID。
+`ask()` 首轮传一张图片，后续每轮可以追加一张新图，也可以只发文字。只需传入本轮的新图，旧图不会重复编码。需要清空全部历史时再调用 `chat.reset()`。退出上下文会释放会话持有的缓存。
+
+使用 `chat.generate(**batch)` 时，后续只送入本轮的新 ID（含轮次分隔符）。有新图时，随本轮 ID 传入匹配的 `pixel_values`、`image_grid_thw` 和处理器返回的模态标记。不要重复传入上一轮的回答或历史图片。返回值只包含本轮生成的 ID。暂不支持向已有会话追加视频。
 
 ## 选择接入方式
 

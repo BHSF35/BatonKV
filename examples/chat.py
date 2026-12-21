@@ -1,4 +1,4 @@
-"""Ask two questions using the same cached visual prefix."""
+"""Ask two questions, optionally adding a second image to the cached conversation."""
 
 import argparse
 
@@ -13,6 +13,7 @@ from batonkv.adapters.transformers import TransformersSession
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image")
+    parser.add_argument("--next-image", help="Append this image with the second question")
     parser.add_argument("--size", choices=["4b", "32b"], default="4b")
     parser.add_argument("--model", help="Override the matching Hub ID with a local checkpoint path")
     parser.add_argument("--budget", type=int)
@@ -36,7 +37,11 @@ def main():
         TransformersSession(model, policy, args.storage) as session,
     ):
         print(session.ask(processor, args.question, image=image.convert("RGB")))
-        print(session.ask(processor, args.follow_up))
+        if args.next_image:
+            with Image.open(args.next_image) as next_image:
+                print(session.ask(processor, args.follow_up, image=next_image.convert("RGB")))
+        else:
+            print(session.ask(processor, args.follow_up))
         print(session.cache.stats())
 
 

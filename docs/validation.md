@@ -19,7 +19,13 @@ INT8 storage, streamed chunks, error recovery, page tables, and generation
 with a tiny randomly initialized Qwen3-VL architecture. Transformers tests
 are skipped without that optional dependency. The two local test environments
 used Python 3.11 and PyTorch 2.8.0 with Transformers 4.57.6 and 5.27.0.
-Each environment passed all 96 tests using the installed wheel.
+Each environment passed all 102 tests using the installed 0.2.0rc3 wheel.
+For interleaved text and image turns, the full-head policy matched a fresh
+dense replay on generated IDs and multimodal RoPE deltas. Logits were
+compared at absolute tolerance 2e-6 and relative tolerance 2e-5.
+The tests also cover two new images in one processor batch, incorrect
+grid ordering, new images after importing a prefix and cleanup if the
+vision encoder raises an exception.
 
 ## GPU smoke test
 
@@ -29,9 +35,8 @@ python examples/paged.py --device cuda
 python examples/verify_checkpoint.py /path/to/Qwen3-VL-4B-Instruct
 ```
 
-The GPU results below were obtained with 0.2.0rc1. The 0.2.0rc2 release
-retains the same SDK code and masks. The checkpoint script uses local
-files only. It creates a 512 × 512 fixture
+The GPU checks used the installed 0.2.0rc3 wheel. The checkpoint script
+reads local files only. It creates a 512 × 512 fixture
 with red and blue halves and asks for the color of each half on successive
 turns. It checks first-turn full-policy token parity with ordinary generation,
 the expected responses and the physical KV bytes. A separate handoff check
@@ -54,6 +59,35 @@ matched the corresponding uninterrupted runs. Both used post-RoPE tensors
 from the 4B checkpoint repacked into fixture pages. On the independent
 FP16 GQA check, maximum absolute differences from the dense reference were
 0.000441 for native storage and 0.000519 for INT8 or less.
+
+### Adding pictures during a conversation
+
+The same run tested three pictures over five turns. The first two questions
+asked about the left halves of two different pictures. Turn three asked
+about the right half of the first. Turn four introduced a third, solid
+white picture. Turn five asked about the right half of the second. Neither
+right-hand color appeared in an earlier answer.
+
+The script checks the complete token sequence after each dense turn against
+ordinary Transformers generation from a fresh rendering of the full chat.
+It checks per-turn tower calls and retained slot counts in all three modes.
+It reports the color score separately. All three runs answered **Red,
+Yellow, Blue, White, Green**. Each encoded 256, 240 and 168 new visual tokens
+on turns one, two and four, respectively. Neither text-only turn invoked
+the vision encoder. All five dense sequences matched full replay.
+
+| Cache | Colors correct | Final visual slots retained | Final KV bytes | Reduction vs. dense BF16 |
+| --- | ---: | ---: | ---: | ---: |
+| Dense BF16 | 5/5 | 191,232 | 118,554,624 | 0% |
+| BatonKV BF16 | 5/5 | 50,400 | 46,448,640 | 60.8% |
+| BatonKV INT8 | 5/5 | 50,400 | 23,587,200 | 80.1% |
+
+The last column compares the final allocated KV buffers, including text
+and quantization scales. It excludes model weights, activations and temporary
+buffers. Exact token parity with dense replay is only checked for the
+full-head mode.
+
+### Scope
 
 These values describe one check of implementation behavior. They do not
 measure dataset accuracy, service throughput, peak GPU memory or long-video

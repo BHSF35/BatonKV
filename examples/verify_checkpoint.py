@@ -58,6 +58,94 @@ def check_handoff(model, batch, policy):
             )
 
 
+def check_image_turns(model, processor, policy, full):
+    """Alternate new images and text. The first answers omit the details queried later."""
+    first = Image.new("RGB", (512, 512), "red")
+    first.paste("blue", (256, 0, 512, 512))
+    second = Image.new("RGB", (640, 384), "yellow")
+    second.paste("#00ff00", (320, 0, 640, 384))
+    third = Image.new("RGB", (384, 448), "white")
+    turns = [
+        (first, "What color is the left half of this image?", "red"),
+        (second, "What color is the left half of this new image?", "yellow"),
+        (None, "What color was the right half of the first image?", "blue"),
+        (third, "What single color fills this new image?", "white"),
+        (None, "What color was the right half of the second image?", "green"),
+    ]
+    instruction = " Answer with one English word."
+    # Rebuild the complete uncompressed chat independently for every turn.
+    history, images, reference = [], [], []
+    for image, question, _ in turns:
+        content = []
+        if image is not None:
+            content.append({"type": "image"})
+            images.append(image)
+        content.append({"type": "text", "text": question + instruction})
+        history.append({"role": "user", "content": content})
+        prompt = processor.apply_chat_template(history, tokenize=False, add_generation_prompt=True)
+        batch = processor(text=[prompt], images=images, return_tensors="pt").to(model.device)
+        ids = model.generate(**batch, do_sample=False, max_new_tokens=8)
+        answer = processor.tokenizer.decode(
+            ids[0, batch.input_ids.size(1) :], skip_special_tokens=True
+        )
+        history.append({"role": "assistant", "content": answer})
+        reference.append(ids)
+    merge = model.config.vision_config.spatial_merge_size
+    for label, p, storage in [
+        ("dense", full, "native"),
+        ("compact", policy, "native"),
+        ("compact_int8", policy, "int8"),
+    ]:
+        calls, answers, slot_counts = [], [], []
+
+        def record(module, args, result):
+            calls.append(args[0].size(0) // (merge * merge))
+
+        hook = model.model.visual.register_forward_hook(record)
+        try:
+            with TransformersSession(model, p, storage) as chat:
+                for i, (img, question, _) in enumerate(turns):
+                    before = len(calls)
+                    answer = chat.ask(
+                        processor, question + instruction, image=img, max_new_tokens=8
+                    )
+                    answers.append(answer)
+                    if len(calls) != before + int(img is not None):
+                        raise RuntimeError("Vision encoder call count mismatch")
+                    if label == "dense" and not torch.equal(reference[i], chat._ids):
+                        raise RuntimeError(
+                            f"Full replay mismatch at turn {i + 1}, answer {answer!r}"
+                        )
+                    stats = chat.cache.stats()
+                    slot_counts.append(stats["retained_visual_slots"])
+                    expected = sum(
+                        n * p.num_kept + min(n, p.anchors) * (p.mask.size - p.num_kept)
+                        for n in calls
+                    )
+                    if (
+                        stats["visual_slots"] != sum(calls) * p.mask.size
+                        or slot_counts[-1] != expected
+                    ):
+                        raise RuntimeError("Unexpected visual history size")
+                hits = sum(a.lower().strip(" .") == t[2] for a, t in zip(answers, turns))
+                print(
+                    json.dumps(
+                        dict(
+                            stream=label,
+                            answers=answers,
+                            correct=hits,
+                            vision_tokens=calls,
+                            retained_per_turn=slot_counts,
+                            kv_bytes=stats["nbytes"],
+                            full_replay_match=True if label == "dense" else None,
+                        )
+                    ),
+                    flush=True,
+                )
+        finally:
+            hook.remove()
+
+
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -128,6 +216,7 @@ def main():
             ).startswith("blue"):
                 raise RuntimeError("Unexpected response on the two-color smoke fixture")
     check_handoff(model, batch, p)
+    check_image_turns(model, processor, p, full)
     print("PASS", flush=True)
 
 
