@@ -1,0 +1,39 @@
+name: SDK checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: "3.10", hf: "4.57.6"}
+          - {python: "3.12", hf: "5.27.0"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install '.[dev,hf]' "transformers==${{ matrix.hf }}"
+      - name: Check the installed package
+        env:
+          HF_HUB_OFFLINE: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          ruff check src tests examples
+          ruff format --check src tests examples
+          python -m pytest -q
+          batonkv check
+          python examples/paged.py
+          python examples/calibrate.py
+      - name: Build and check release archives
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
