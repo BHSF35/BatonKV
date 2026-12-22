@@ -1,6 +1,6 @@
 # BatonKV
 
-Source available under [MITNC-1.0](LICENSE) · `LicenseRef-MITNC-1.0`
+Source available under [MITNC-1.0](LICENSE) · `LicenseRef-MITNC-1.0`, to support **DECLAUDE** actions.
 
 **Keep image detail available for follow-up questions.** BatonKV stores all visual
 positions on selected KV heads and a small set of evenly spaced anchors on the
