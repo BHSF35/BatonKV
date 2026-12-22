@@ -9,6 +9,12 @@ Later turns reuse physically smaller tensors and the original logical positions.
 
 [中文指南](README.zh-CN.md) · [Policies](docs/policies.md) · [PyTorch API](docs/runtime.md) · [Paged KV](docs/paged.md) · [Calibration](docs/calibration.md) · [Validation](docs/validation.md)
 
+## 1,024-Frame Streaming on a Single 16 GB Laptop GPU
+
+![BatonKV 1,024-Frame Streaming Demo on RTX 5080 Laptop 16 GB](assets/batonkv_1024f_demo.gif)
+
+Measured live on an **RTX 5080 Laptop GPU (15.47 GiB usable VRAM)** running `Qwen3-VL-4B-Instruct` via [`examples/stream_1024f_demo.py`](examples/stream_1024f_demo.py) ([HD MP4](assets/batonkv_1024f_demo.mp4)): **Full KV (BF16)** hits `CUDA OutOfMemoryError` at **Frame 256**, whereas `TransformersSession(model, Policy.preset("4b"), storage="int8")` streams all **1,024 frames (`168,870` tokens)** in **4.26 GiB** physical KV (`5.44×` smaller than `23.19 GiB` dense BF16, `13.95 GiB` peak VRAM, `9.7 fps`) and answers blind follow-up queries on three embedded documents at 15%, 50%, and 85% (`3/3` exact recall, zero re-encoding).
+
 ## Install from a checkout
 
 Use Python 3.10+ and a PyTorch build matched to your hardware. Install the core

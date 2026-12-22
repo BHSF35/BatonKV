@@ -4,6 +4,12 @@
 
 BatonKV 用于多轮视觉问答。每轮新图片都用完整视觉信息预填充，并读取此前保留的缓存。写入缓存时，选中的 KV 头保留全部视觉位置，其他头默认每个预填充块保留最多四个均匀分布的锚点。所有头都保留文本历史。后续追问复用压缩后的实体缓存。
 
+## 单卡 16 GB 笔记本 1,024 帧流式实测
+
+![BatonKV 在 RTX 5080 Laptop 16 GB 上完成 1,024 帧流式推理与盲答](assets/batonkv_1024f_demo.gif)
+
+以上画面全部来自 **RTX 5080 Laptop GPU（15.47 GiB 可用显存）** 上运行 [`examples/stream_1024f_demo.py`](examples/stream_1024f_demo.py) 的真实轨迹（[高清 MP4](assets/batonkv_1024f_demo.mp4)）：运行 `Qwen3-VL-4B-Instruct` 时，**Full KV (BF16)** 在第 **256 帧**触发真实 `CUDA OutOfMemoryError`；而使用默认预设 `TransformersSession(model, Policy.preset("4b"), storage="int8")` 顺利流入全部 **1,024 帧（`168,870` tokens）**，物理 KV 仅占 **4.26 GiB**（较 `23.19 GiB` 稠密 BF16 缩小 `5.44×`，峰值显存 `13.95 GiB`，均值 `9.7 fps`），并在不重编码图像的情况下准确盲答穿插在首（15%）、中（50%）、尾（85%）的三份真实文档细节（`3/3` 精确命中）。
+
 ## 快速运行
 
 使用 Python 3.10 或更新版本，先按本机硬件安装匹配的 PyTorch 和 torchvision。在仓库根目录运行以下命令。
