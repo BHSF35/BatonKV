@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: "BatonKV: Full-FOV Visual KV Group Selection for Unseen Multi-Turn Queries in Vision-Language Models"
+message: "If you use BatonKV in your research or applications, please cite the paper below."
+type: software
+authors:
+  - family-names: Wang
+    given-names: Xiyao
+    affiliation: "Embodied Intelligence Robotics Institute, Beihang University"
+  - family-names: Yuan
+    given-names: Peijiang
+    affiliation: "Embodied Intelligence Robotics Institute, Beihang University"
+  - family-names: Wang
+    given-names: Haoran
+    affiliation: "Embodied Intelligence Robotics Institute, Beihang University"
+  - family-names: Su
+    given-names: Feng
+    affiliation: "Embodied Intelligence Robotics Institute, Beihang University"
+repository-code: "https://github.com/BHSF35/BatonKV"
+url: "https://arxiv.org/abs/2612.39449"
+preferred-citation:
+  type: article
+  title: "BatonKV: Full-FOV Visual KV Group Selection for Unseen Multi-Turn Queries in Vision-Language Models"
+  authors:
+    - family-names: Wang
+      given-names: Xiyao
+    - family-names: Yuan
+      given-names: Peijiang
+    - family-names: Wang
+      given-names: Haoran
+    - family-names: Su
+      given-names: Feng
+  year: 2026
+  month: 12
+  identifiers:
+    - type: other
+      value: "arXiv:2612.39449"
+  url: "https://arxiv.org/abs/2612.39449"

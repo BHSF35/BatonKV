@@ -1,6 +1,9 @@
 # BatonKV 中文指南
 
-源码按 [MITNC-1.0](LICENSE) 许可提供，许可证标识为 `LicenseRef-MITNC-1.0`。
+[![arXiv](https://img.shields.io/badge/arXiv-2612.39449-b31b1b.svg)](https://arxiv.org/abs/2612.39449)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-005BAC.svg)](LICENSE)
+
+源码按 [MITNC-1.0](LICENSE) 许可提供，许可证标识为 `LicenseRef-MITNC-1.0` · 论文见 [arXiv:2612.39449](https://arxiv.org/abs/2612.39449)。
 
 BatonKV 用于多轮视觉问答。每轮新图片都用完整视觉信息预填充，并读取此前保留的缓存。写入缓存时，选中的 KV 头保留全部视觉位置，其他头默认每个预填充块保留最多四个均匀分布的锚点。所有头都保留文本历史。后续追问复用压缩后的实体缓存。
 
@@ -62,6 +65,20 @@ with TransformersSession(model.eval(), policy, storage="native") as chat:
 `visual_fraction` 是视觉槽位保留率。`payload_bytes` 是含量化标度的有效缓存字节数，`nbytes` 还包含预留容量。`dense_bytes` 按原始张量精度和逻辑长度计算。以上均不包括模型权重、临时计算空间和框架未释放的原始页面。INT8 路径实际保存有符号字节，读取时解量化供注意力计算。
 
 详见[验证记录和限制](docs/validation.md)及[掩码来源](docs/policies.md)。
+
+## 引用
+
+如果 BatonKV 对你的研究或工程有帮助，欢迎引用论文 [arXiv:2612.39449](https://arxiv.org/abs/2612.39449)：
+
+```bibtex
+@article{wang2026batonkv,
+  title={BatonKV: Full-FOV Visual KV Group Selection for Unseen Multi-Turn Queries in Vision-Language Models},
+  author={Wang, Xiyao and Yuan, Peijiang and Wang, Haoran and Su, Feng},
+  journal={arXiv preprint arXiv:2612.39449},
+  year={2026},
+  url={https://arxiv.org/abs/2612.39449}
+}
+```
 
 ## 许可证
 

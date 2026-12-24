@@ -1,5 +1,8 @@
 # BatonKV
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.39449-b31b1b.svg)](https://arxiv.org/abs/2612.39449)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-005BAC.svg)](LICENSE)
+
 Source available under [MITNC-1.0](LICENSE) · `LicenseRef-MITNC-1.0`, to support **DECLAUDE** actions.
 
 **Keep image detail available for follow-up questions.** BatonKV stores all visual
@@ -7,13 +10,13 @@ positions on selected KV heads and a small set of evenly spaced anchors on the
 others. All heads keep the text history. The first chunk uses dense attention.
 Later turns reuse physically smaller tensors and the original logical positions.
 
-[中文指南](README.zh-CN.md) · [Policies](docs/policies.md) · [PyTorch API](docs/runtime.md) · [Paged KV](docs/paged.md) · [Calibration](docs/calibration.md) · [Validation](docs/validation.md)
+[Paper (arXiv:2612.39449)](https://arxiv.org/abs/2612.39449) · [中文指南](README.zh-CN.md) · [Policies](docs/policies.md) · [PyTorch API](docs/runtime.md) · [Paged KV](docs/paged.md) · [Calibration](docs/calibration.md) · [Validation](docs/validation.md)
 
 ## 1,024-Frame Streaming on a Single 16 GB Laptop GPU
 
 ![BatonKV 1,024-Frame Streaming Demo on RTX 5080 Laptop 16 GB](assets/batonkv_1024f_demo.gif)
 
-Measured live on an **RTX 5080 Laptop GPU (15.47 GiB usable VRAM)** running `Qwen3-VL-4B-Instruct` via [`examples/stream_1024f_demo.py`](examples/stream_1024f_demo.py) ([HD MP4](assets/batonkv_1024f_demo.mp4)): **Full KV (BF16)** hits `CUDA OutOfMemoryError` at **Frame 256**, whereas `TransformersSession(model, Policy.preset("4b"), storage="int8")` streams all **1,024 frames (`168,870` tokens)** in **4.26 GiB** physical KV (`5.44×` smaller than `23.19 GiB` dense BF16, `13.95 GiB` peak VRAM, `9.7 fps`) and answers blind follow-up queries on three embedded documents at 15%, 50%, and 85% (`3/3` exact recall, zero re-encoding).
+Measured live on an **RTX 5080 Laptop GPU (15.47 GiB usable VRAM)** running `Qwen3-VL-4B-Instruct` via [`examples/stream_1024f_demo.py`](examples/stream_1024f_demo.py) ([HD MP4](assets/batonkv_1024f_demo.mp4)): **Full KV (BF16)** hits `CUDA OutOfMemoryError` at **Frame 256**, whereas `TransformersSession(model, Policy.preset("4b"), storage="int8")` streams all **1,024 frames (`168,870` tokens)** in **4.26 GiB** physical KV (`5.44×` smaller than `23.19 GiB` dense BF16, `13.95 GiB` peak VRAM, `9.7 fps`) and answers unseen follow-up queries on three embedded documents at 15%, 50%, and 85% (`3/3` exact recall, zero re-encoding).
 
 ## Install from a checkout
 
@@ -104,6 +107,20 @@ ruff check src tests examples
 ruff format --check src tests examples
 python -m build
 python -m twine check --strict dist/*.whl dist/*.tar.gz
+```
+
+## Citation
+
+If you find BatonKV useful in your research or applications, please cite our paper:
+
+```bibtex
+@article{wang2026batonkv,
+  title={BatonKV: Full-FOV Visual KV Group Selection for Unseen Multi-Turn Queries in Vision-Language Models},
+  author={Wang, Xiyao and Yuan, Peijiang and Wang, Haoran and Su, Feng},
+  journal={arXiv preprint arXiv:2612.39449},
+  year={2026},
+  url={https://arxiv.org/abs/2612.39449}
+}
 ```
 
 ## License

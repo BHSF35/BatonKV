@@ -13,6 +13,11 @@ license-files = ["LICENSE"]
 dependencies = ["numpy>=1.24,<3", "torch>=2.7,<3"]
 keywords = ["vision-language", "inference", "kv-cache", "pytorch"]
 
+[project.urls]
+Homepage = "https://github.com/BHSF35/BatonKV"
+Repository = "https://github.com/BHSF35/BatonKV"
+Paper = "https://arxiv.org/abs/2612.39449"
+
 [project.optional-dependencies]
 hf = ["transformers>=4.57.6,<6", "torchvision>=0.22", "pillow>=10"]
 dev = ["pytest>=8", "ruff>=0.10", "build>=1.2", "twine>=6"]
